@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity4">
+<head>
+	<meta charset="ISO-8859-1">
+	<title>Welcome to Job4U</title>
+	<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+	<script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+
+	<style>
+		body {
+          /* Background with blur and gradient */
+          background: url('background.jpg') no-repeat center center fixed;
+          background-size: cover;
+        }
+
+        .content {
+          /* Center content vertically */
+          justify-content: center;
+          align-items: center;
+          color: white;
+        }
+	</style>
+</head>
+<body>
+	<nav class="navbar navbar-inverse">
+		<div class="container-fluid">
+			<div class="navbar-header">
+				<a class="navbar-brand" href="/">Job4U</a>
+			</div>
+			<ul class="nav navbar-nav">
+				<li class="active"><a href="/">Home</a></li>
+				<li><a th:href="@{/users}" sec:authorize="isAuthenticated()">Users</a></li>
+				<li><a th:href="@{/jobs}" sec:authorize="isAuthenticated()">Jobs</a></li>
+			</ul>
+			<ul class="nav navbar-nav navbar-right">
+				<li><a th:href="@{/register}" sec:authorize="!isAuthenticated()">Register</a></li>
+				<li><a th:href="@{/login}" sec:authorize="!isAuthenticated()">Login</a></li>
+				<li class="dropdown" sec:authorize="isAuthenticated()">
+					<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
+						<div th:text="${#authentication.name}"><span class="caret"></span></div>
+						</a>
+					<ul class="dropdown-menu">
+						<li><a th:href="@{/logout}">Logout</a></li>
+					</ul>
+				</li>
+			</ul>
+		</div>
+	</nav>
+
+	<div class="container text-center content">
+		<h1>Welcome to Job4U</h1>
+		<p class="lead text-center">Your premier destination for connecting job opportunities with eager job seekers!</p>
+	</div>
+
+	<br><br><br><br>
+
+	<div class="container mt-5 content">
+		<div class="row">
+			<div class="col-md-6">
+				<h3>For Job Seekers:</h3>
+				<ul>
+					<li>Unlock endless possibilities for your career growth with Job4U.</li>
+					<li>Browse thousands of job listings from top companies across various industries.</li>
+					<li>Create a profile, upload your resume, and start exploring opportunities tailored to your skills and experience.</li>
+					<li>Receive personalized job recommendations based on your profile and preferences.</li>
+					<li>Apply to jobs directly through our platform with just a few clicks.</li>
+				</ul>
+			</div>
+			<div class="col-md-6">
+				<h3>For Employers:</h3>
+				<ul>
+					<li>Post your job openings with ease and gain access to our vast network of qualified candidates.</li>
+					<li>Our innovative matching algorithm ensures that your job listings reach the most relevant applicants.</li>
+					<li>Manage your hiring process efficiently through our user-friendly employer dashboard.</li>
+					<li>Stay connected with job seekers throughout the hiring process.</li>
+				</ul>
+			</div>
+		</div>
+	</div>
+
+</body>
+</html>

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity4">
+<head>
+    <meta charset="UTF-8">
+    <title>Job Details</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+    <link th:rel="stylesheet" th:href="@{/webjars/font-awesome/5.15.2/css/all.css}"/>
+    <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote.min.js"></script>
+</head>
+<body>
+
+    <nav class="navbar navbar-inverse">
+        <div class="container-fluid">
+            <div class="navbar-header">
+                <a class="navbar-brand" href="/">Job4U</a>
+            </div>
+            <ul class="nav navbar-nav">
+                <li><a href="/">Home</a></li>
+                <li><a th:href="@{/users}" sec:authorize="isAuthenticated()">Users</a></li>
+                <li class="active"><a th:href="@{/jobs}" sec:authorize="isAuthenticated()">Jobs</a></li>
+            </ul>
+            <ul class="nav navbar-nav navbar-right">
+                <li><a th:href="@{/jobs/{id}/apply(id=${job.id})}" th:if="${(job.isAssigned != null ? !job.isAssigned : true) and (employeeApplication == null)}" sec:authorize="hasAuthority('Employee')">Apply for this Job</a></li>
+                <li><a th:href="@{/register}" sec:authorize="!isAuthenticated()">Register</a></li>
+                <li><a th:href="@{/login}" sec:authorize="!isAuthenticated()">Login</a></li>
+                <li class="dropdown" sec:authorize="isAuthenticated()">
+                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
+                        <div th:text="${#authentication.name}"><span class="caret"></span></div>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a th:href="@{/logout}">Logout</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <div th:if="${(employeeApplication != null) and employeeApplication.isAssigned}" class="alert alert-success container" role="alert">
+        <strong>Congrats!</strong> This Job is assigned to You.
+    </div>
+
+    <div th:if="${param.errDup}" class="alert alert-danger alert-dismissible container" role="alert">
+        You already applied for this job!
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+    </div>
+
+    <div th:if="${param.errAuth}" class="alert alert-danger alert-dismissible container" role="alert">
+        Unauthorized
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+    </div>
+
+    <div th:if="${param.errClosed}" class="alert alert-danger alert-dismissible container" role="alert">
+        Job already assigned. No longer inviting applications for this job.
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+    </div>
+
+    <div th:if="${param.success}" class="alert alert-success alert-dismissible container" role="alert">
+        Applied successfully!
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+    </div>
+
+    <div th:if="${param.nonExist}" class="alert alert-danger alert-dismissible container" role="alert">
+        This record does not exist
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+    </div>
+
+    <div class="container" sec:authorize="!hasAuthority('Employer')">
+        <h2>Job Details</h2>
+        <form class="form-horizontal" th:action="@{/process_job}" method="post" onsubmit="return validateAndDefaultRates(event)">
+
+            <div class="form-group" th:if="${job.id != 0}">
+                <label class="control-label col-sm-2" for="id">Job Id:</label>
+                <div class="col-sm-10">
+                    <input id="id" type="text" class="form-control" th:field="${job.id}" readonly/>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="title">Job Title:</label>
+                <div class="col-sm-10">
+                    <input id="title" type="text" placeholder="Enter Job Title here" class="form-control" th:field="${job.title}" readonly/>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="desc">Description:</label>
+                <div class="col-sm-10">
+                    <input id="desc" type="text" placeholder="Enter Job Description here" class="form-control" th:field="${job.description}" readonly/>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="startDate">Start Date:</label>
+                <div class="col-sm-10">
+                    <input id="startDate" type="date" class="form-control" th:field="${job.startDate}" readonly/>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="endDate">End Date:</label>
+                <div class="col-sm-10">
+                    <input id="endDate" type="date" class="form-control" th:field="${job.endDate}" readonly/>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="currency">Currency:</label>
+                <div class="col-sm-10">
+                    <select id="currency" th:field="${job.currency}" disabled>
+                        <option th:each="currencyOpt : ${currencyValues}" th:value="${currencyOpt}" th:text="${currencyOpt}" th:selected="${currencyOpt == job.currency}"></option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="minRate">Minimum Rate:</label>
+                <div class="col-sm-10">
+                    <input id="minRate" type="number" min="0.01" step="0.01" placeholder="Minimum rate for job" class="form-control" th:field="${job.minRate}" onchange="validateAndDefaultRates(event)" required readonly/>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="maxRate">Maximum Rate:</label>
+                <div class="col-sm-10">
+                    <input id="maxRate" type="number" min="0.01" step="0.01" placeholder="Maximum rate for job" class="form-control" th:field="${job.maxRate}" onchange="validateAndDefaultRates(event)" readonly/>
+                </div>
+            </div>
+        </form>
+
+        <script>
+            function validateAndDefaultRates(event) {
+                var minRateField = document.getElementById("minRate");
+                var maxRateField = document.getElementById("maxRate");
+                var minRate = minRateField.value;
+                var maxRate = maxRateField.value;
+
+                if(minRate != "") {
+                    maxRateField.min = minRate;
+                    if(maxRate == "") {
+                        maxRate.value = minRate;
+                    }
+                }
+
+                if(maxRate != "") {
+                    minRateField.max = maxRate;
+                    if(minRate == "") {
+                        minRate.value = maxRate;
+                    }
+                }
+
+                if(minRate != "" && maxRate != "") {
+                    if(parseFloat(minRate) > parseFloat(maxRate)) {
+                        alert("Minimum rate should be less than Maximum rate");
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+        </script>
+    </div>
+
+    <div class="container" sec:authorize="hasAuthority('Employer')">
+        <h2>Job Details</h2>
+        <form class="form-horizontal" th:action="@{/process_job}" method="post" onsubmit="return validateAndDefaultRates(event)">
+
+            <div class="form-group" th:if="${job.id != 0}">
+                <label class="control-label col-sm-2" for="id">Job Id:</label>
+                <div class="col-sm-10">
+                    <input id="id" type="text" class="form-control" th:field="${job.id}" readonly/>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="title">Job Title:</label>
+                <div class="col-sm-10">
+                    <input id="title" type="text" placeholder="Enter Job Title here" class="form-control" th:field="${job.title}" th:readonly="${job.isAssigned}"/>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="desc">Description:</label>
+                <div class="col-sm-10">
+                    <input id="desc" type="text" placeholder="Enter Job Description here" class="form-control" th:field="${job.description}" th:readonly="${job.isAssigned}"/>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="startDate">Start Date:</label>
+                <div class="col-sm-10">
+                    <input id="startDate" type="date" class="form-control" th:field="${job.startDate}" th:readonly="${job.isAssigned}"/>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="endDate">End Date:</label>
+                <div class="col-sm-10">
+                    <input id="endDate" type="date" class="form-control" th:field="${job.endDate}" th:readonly="${job.isAssigned}"/>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="currency">Currency:</label>
+                <div class="col-sm-10">
+                    <select id="currency" th:field="${job.currency}" th:disabled="${job.isAssigned}">
+                        <option th:each="currencyOpt : ${currencyValues}" th:value="${currencyOpt}" th:text="${currencyOpt}" th:selected="${currencyOpt == job.currency}"></option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="minRate">Minimum Rate:</label>
+                <div class="col-sm-10">
+                    <input id="minRate" type="number" min="0.01" step="0.01" placeholder="Minimum rate for job" class="form-control" th:field="${job.minRate}" onchange="validateAndDefaultRates(event)" required th:readonly="${job.isAssigned}"/>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="maxRate">Maximum Rate:</label>
+                <div class="col-sm-10">
+                    <input id="maxRate" type="number" min="0.01" step="0.01" placeholder="Maximum rate for job" class="form-control" th:field="${job.maxRate}" onchange="validateAndDefaultRates(event)" th:readonly="${job.isAssigned}"/>
+                </div>
+            </div>
+
+            <div class="form-group" th:if="${job.isAssigned != null ? !job.isAssigned : true}">
+                <div class="col-sm-offset-2 col-sm-10">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </div>
+        </form>
+
+        <script>
+            function validateAndDefaultRates(event) {
+                var minRateField = document.getElementById("minRate");
+                var maxRateField = document.getElementById("maxRate");
+                var minRate = minRateField.value;
+                var maxRate = maxRateField.value;
+
+                if(minRate != "") {
+                    maxRateField.min = minRate;
+                    if(maxRate == "") {
+                        maxRate.value = minRate;
+                    }
+                }
+
+                if(maxRate != "") {
+                    minRateField.max = maxRate;
+                    if(minRate == "") {
+                        minRate.value = maxRate;
+                    }
+                }
+
+                if(minRate != "" && maxRate != "") {
+                    if(parseFloat(minRate) > parseFloat(maxRate)) {
+                        alert("Minimum rate should be less than Maximum rate");
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+        </script>
+    </div>
+
+    <div class="container text-center" th:if="${jobApplications != null}" sec:authorize="hasAuthority('Employer')">
+        <div>
+            <h1>Job Applications</h1>
+        </div>
+
+        <div>
+            <table class="table table-bordered">
+                <thead class="thead-dark">
+                <tr>
+                    <th>Id</th>
+                    <th>Employee</th>
+                    <th>Employee Rating</th>
+                    <th>Accepted Rate</th>
+                    <th th:if="${job.isAssigned != null ? !job.isAssigned : true}" sec:authorize="hasAuthority('Employer')">Accept</th>
+                    <th sec:authorize="hasAuthority('Employee')">Edit</th>
+                    <th sec:authorize="hasAuthority('Admin')">Delete</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="jobApplication: ${jobApplications}" th:class="${jobApplication.isAssigned} ? bg-success : table-primary">
+                    <td th:text="${jobApplication.id}">Application ID</td>
+                    <td th:text="${jobApplication.employee} ? ${jobApplication.employee.username} : null">Employee</td>
+                    <td th:text="${jobApplication.employee} ? ${jobApplication.employee.avgRating} : null">Rating</td>
+                    <td th:text="${jobApplication.acceptedRate}">Rate</td>
+
+                    <td th:if="${job.isAssigned != null ? !job.isAssigned : true}" sec:authorize="hasAuthority('Employer')">
+                        <form th:action="@{/jobs/{jobId}/applications/{applicationId}/accept(jobId=${job.id}, applicationId=${jobApplication.id})}" method="post">
+                            <button type="submit" class="btn btn-success" th:method="POST">
+                                Accept
+                            </button>
+                        </form>
+                    </td>
+
+                    <td sec:authorize="hasAuthority('Employee')">
+                        <a th:href="@{/jobs/{jobId}/applications/{applicationId}(jobId=${job.id}, applicationId=${jobApplication.id})}">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                    </td>
+
+                    <td sec:authorize="hasAuthority('Admin')">
+                        <form action="#" th:action="@{'/jobs/{id}'(id=${job.id})}" th:method="DELETE" >
+                            <button type="submit" class="btn btn-danger">
+                                Delete
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="container" th:if="${employeeApplication != null}">
+        <h2>My Job Application
+
+        <a th:href="@{/jobs/{jobId}/applications/{applicationId}(jobId=${job.id}, applicationId=${employeeApplication.id})}" th:if="${job.isAssigned != null ? !job.isAssigned : true}">
+            <i class="fas fa-edit fa-xs"></i>
+        </a></h2>
+
+        <form class="form-horizontal">
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="applicationId">Job Application Id:</label>
+                <div class="col-sm-10">
+                    <input id="applicationId" type="text" class="form-control" th:field="${employeeApplication.id}" readonly/>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="applicationCurrency">Currency:</label>
+                <div class="col-sm-10">
+                    <select id="applicationCurrency" th:field="${job.currency}" disabled>
+                        <option th:each="currencyOpt : ${currencyValues}" th:value="${currencyOpt}" th:text="${currencyOpt}" th:selected="${currencyOpt == job.currency}"></option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="acceptedRate">Accepted Rate:</label>
+                <div class="col-sm-10">
+                    <input id="acceptedRate" type="number" min="0.01" step="0.01" placeholder="Accepted rate for job" class="form-control" th:field="${employeeApplication.acceptedRate}" onchange="validateAndDefaultRates(event)" required readonly/>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="control-label col-sm-2" for="notes">Notes:</label>
+                <div class="col-sm-10">
+                    <textarea id="notes" placeholder="Enter notes here" class="form-control" th:field="${employeeApplication.notes}" disabled></textarea>
+                </div>
+            </div>
+        </form>
+
+        <script>
+            $(document).ready(function() {
+                $('#notes').summernote('disable');
+            });
+        </script>
+    </div>
+</body>
+</html>

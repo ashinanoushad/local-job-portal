@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity4">
+<head>
+    <meta charset="UTF-8">
+    <title>Jobs</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+    <link th:rel="stylesheet" th:href="@{/webjars/font-awesome/5.15.2/css/all.css}"/>
+</head>
+<body>
+
+<nav class="navbar navbar-inverse">
+    <div class="container-fluid">
+        <div class="navbar-header">
+            <a class="navbar-brand" href="/">Job4U</a>
+        </div>
+        <ul class="nav navbar-nav">
+            <li><a href="/">Home</a></li>
+            <li><a th:href="@{/users}" sec:authorize="isAuthenticated()">Users</a></li>
+            <li class="active"><a th:href="@{/jobs}" sec:authorize="hasAuthority('Employer')">Jobs</a></li>
+        </ul>
+        <ul class="nav navbar-nav navbar-right">
+            <li><a th:href="@{/jobs/create}" sec:authorize="hasAuthority('Employer')">Create Job</a></li>
+            <li><a th:href="@{/register}" sec:authorize="!isAuthenticated()">Register</a></li>
+            <li><a th:href="@{/login}" sec:authorize="!isAuthenticated()">Login</a></li>
+            <li class="dropdown" sec:authorize="isAuthenticated()">
+                <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
+                    <div th:text="${#authentication.name}"><span class="caret"></span></div>
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a th:href="@{/logout}">Logout</a></li>
+                </ul>
+            </li>
+        </ul>
+    </div>
+</nav>
+
+<div th:if="${param.errAuth}" class="alert alert-danger alert-dismissible container" role="alert">
+    Unauthorized
+    <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+</div>
+
+<div th:if="${param.nonExist}" class="alert alert-danger alert-dismissible container" role="alert">
+    This Job does not exist
+    <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+</div>
+
+<div class="container text-center">
+    <div>
+        <h1>List of Jobs</h1>
+    </div>
+
+    <div>
+        <table class="table table-bordered">
+            <thead class="thead-dark">
+            <tr>
+                <th>Job Id</th>
+                <th>Title</th>
+                <th>Description</th>
+                <th>Employer</th>
+                <th>Start Date</th>
+                <th>End Date</th>
+                <th>Rate</th>
+                <th>Edit</th>
+                <th sec:authorize="hasAuthority('Admin')">Delete</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="job: ${jobList}" th:class="${job.isAssigned} ? (${job.isAssignedToMe} ?  bg-success : bg-danger) : table-primary">
+                <td th:text="${job.id}">Job ID</td>
+                <td th:text="${job.title}">Title</td>
+                <td th:text="${job.description}">Description</td>
+                <td th:text="${job.employer} ? ${job.employer.username} : null">Employer</td>
+                <td th:text="${#dates.format(job.startDate, 'dd/MM/yyyy')}">Start Date</td>
+                <td th:text="${#dates.format(job.endDate, 'dd/MM/yyyy')}">End Date</td>
+                <td th:text="${job.rate}">Rate</td>
+                <td>
+                    <a th:href="@{/jobs/{id}(id=${job.id})}">
+                        <i class="fas fa-edit"></i>
+                    </a>
+                </td>
+
+                <td sec:authorize="hasAuthority('Admin')">
+                    <form action="#" th:action="@{'/jobs/{id}'(id=${job.id})}" th:method="DELETE" >
+                        <button type="submit" class="btn btn-danger">
+                            Delete
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>
